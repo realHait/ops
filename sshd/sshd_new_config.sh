@@ -8,7 +8,7 @@ apply_sshd_config() {
         "port 2028"
         "addressfamily inet"
         "listenaddress 0.0.0.0:2028"
-        "permitrootlogin no"
+        "permitrootlogin yes"
         "pubkeyauthentication yes"
         "passwordauthentication no"
         "kbdinteractiveauthentication no"
@@ -59,7 +59,8 @@ AddressFamily inet
 ListenAddress 0.0.0.0
 
 # 仅允许密钥认证
-PermitRootLogin no
+# Important: "PermitRootLogin no" is often used that sshd is only valid for common user
+PermitRootLogin yes
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -76,6 +77,7 @@ MaxStartups 10:30:60
 
 # 默认关闭转发功能
 AllowAgentForwarding no
+# Important: "AllowTcpForwarding yes" is often used for remote desktop tcp
 AllowTcpForwarding no
 GatewayPorts no
 X11Forwarding no
@@ -122,4 +124,5 @@ EOF
     echo "配置已更新，原文件备份位于：$backup"
     echo "尚未重启或重新加载 SSH 服务"
 }
+
 apply_sshd_config
