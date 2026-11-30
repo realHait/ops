@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 # 安装字体与 sway 桌面组件
 apt-get update
 apt-get install -y fonts-noto-cjk-extra wget unzip alacritty sway swayidle \
-  swaylock wofi waybar wayvnc
+  swaylock wofi waybar brightnessctl wayvnc
 
 # 下载并安装 Source Code Pro Nerd Font
 tmp=$(mktemp -d)
