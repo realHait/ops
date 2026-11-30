@@ -19,4 +19,5 @@ chmod 400 "$key"
 chmod 600 "$auth"
 grep -qxF "$(cat "$key.pub")" "$auth" || cat "$key.pub" >> "$auth"
 
+printf "私钥\n$key"
 echo "公钥已添加到 $auth"
