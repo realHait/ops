@@ -1,0 +1,68 @@
+[general]
+import = []
+live_config_reload = true
+
+[terminal]
+osc52 = "OnlyCopy"
+shell = { program = "/bin/bash", args = ["-i"] }
+
+[window]
+startup_mode = "Windowed"
+decorations = "None"
+decorations_theme_variant = "None"
+dynamic_title = true
+opacity = 0.88
+blur = true
+padding = { x = 5, y = 4 }
+dimensions = { columns = 120, lines = 60 }
+
+[scrolling]
+history = 10000
+multiplier = 3
+
+[font]
+size = 12.5
+normal = { family = "JetBrainsMonoNL Nerd Font Mono", style = "Regular" }
+italic = { family = "JetBrainsMonoNL Nerd Font Mono", style = "Italic" }
+bold = { family = "JetBrainsMonoNL Nerd Font Mono", style = "Bold" }
+bold_italic = { family = "JetBrainsMonoNL Nerd Font Mono", style = "Bold Italic" }
+
+[colors.primary]
+foreground = "0xeeeeec"
+background = "0x242729"
+
+[colors.normal]
+black = "0x2e3436"
+red = "0xcc6666"
+green = "0x73d216"
+yellow = "0xedd400"
+blue = "0x5c85b5"
+magenta = "0x9b79a8"
+cyan = "0x06989a"
+white = "0xd3d7cf"
+
+[colors.bright]
+black = "0x555a5c"
+red = "0xef7777"
+green = "0x8ae234"
+yellow = "0xfce94f"
+blue = "0x729fcf"
+magenta = "0xad7fa8"
+cyan = "0x34e2e2"
+white = "0xffffff"
+
+[bell]
+animation = "Linear"
+duration = 0
+
+[selection]
+save_to_clipboard = false
+
+[mouse]
+hide_when_typing = true
+
+[keyboard]
+bindings = [
+  { key = "C", mods = "Control|Shift", action = "Copy" },
+  { key = "V", mods = "Control|Shift", action = "Paste" },
+]
