@@ -1,21 +1,35 @@
-mkdir -p ~/.config/wayvnc
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-cp $SCRIPT_DIR/config ~/.config/wayvnc/config
-cp $SCRIPT_DIR/wayvnc_headless_sway.sh ~/.config/wayvnc/
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-# 创建服务文件
-cat > ~/.config/systemd/user/wayvnc.service <<'EOF'
+: "${HOME:?HOME must be set}"
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_DIR="$HOME/.config"
+WAYVNC_DIR="$CONFIG_DIR/wayvnc"
+UNIT_DIR="$CONFIG_DIR/systemd/user"
+
+for file in config wayvnc_headless_sway.sh; do
+  [[ -r "$SCRIPT_DIR/$file" ]] || { printf 'Missing required file: %s\n' "$SCRIPT_DIR/$file" >&2; exit 1; }
+done
+command -v systemctl >/dev/null || { echo 'systemctl is required' >&2; exit 1; }
+
+mkdir -p "$WAYVNC_DIR" "$UNIT_DIR"
+install -m 600 "$SCRIPT_DIR/config" "$WAYVNC_DIR/config"
+install -m 700 "$SCRIPT_DIR/wayvnc_headless_sway.sh" "$WAYVNC_DIR/wayvnc_headless_sway.sh"
+
+# Install and start the user service without interactive prompts.
+cat > "$UNIT_DIR/wayvnc.service" <<'EOF'
 [Unit]
-Description=My startup script
+Description=WayVNC headless session
 
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=%h/.config/wayvnc/wayvnc_headless_sway.sh
 
 [Install]
 WantedBy=default.target
 EOF
 
-# 重新加载配置，并启用服务
 systemctl --user daemon-reload
-systemctl --user enable --now start-script.service
+systemctl --user enable --now wayvnc.service
