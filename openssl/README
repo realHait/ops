@@ -1,0 +1,95 @@
+README
+
+== 目录结构 ==
+
+private-pki/
+│
+├── pki.sh                         # PKI 管理脚本
+├── openssl.cnf                    # OpenSSL 配置文件
+│
+├── .pki.lock/                     # 运行期间临时锁目录
+│
+├── .tmp/                          # 临时文件目录
+│
+├── ca/                            # Root CA
+│   │
+│   ├── private/
+│   │   └── ca.key                 # Root CA 加密私钥 [400]
+│   │
+│   ├── certs/
+│   │   └── ca.crt                 # Root CA 证书 [444]
+│   │
+│   ├── newcerts/
+│   │   ├── 1000.pem               # 已签发证书归档
+│   │   ├── 1001.pem
+│   │   └── 1002.pem
+│   │
+│   ├── crl/
+│   │   └── ca.crl                 # 证书吊销列表 [444]
+│   │
+│   ├── index.txt                 # CA 证书数据库 [600]
+│   ├── serial                    # 证书序列号 [600]
+│   └── crlnumber                 # CRL 序列号 [600]
+│
+├── certs/                         # 已签发业务证书
+│   │
+│   ├── example.com/
+│   │   ├── ssl.key               # RSA 3072 私钥 [400]
+│   │   ├── ssl.csr               # 证书签名请求 [600]
+│   │   ├── ssl.crt               # 网站证书 [444]
+│   │   └── ca.crt                # CA 证书副本 [444]
+│   │
+│   ├── internal.local/
+│   │   ├── ssl.key
+│   │   ├── ssl.csr
+│   │   ├── ssl.crt
+│   │   └── ca.crt
+│   │
+│   └── api.example.com/
+│       ├── ssl.key
+│       ├── ssl.csr
+│       ├── ssl.crt
+│       └── ca.crt
+│
+└── out/                           # 公共证书导出目录
+    └── ca.crt                     # Root CA 公共证书 [444]
+
+== 使用方法 ==
+
+chmod +x pki.sh
+
+# 初始化 CA
+./pki.sh init-ca
+
+# 签发证书
+./pki.sh issue \
+    --name example.com \
+    --dns example.com \
+    --dns www.example.com \
+    --dns '*.example.com' \
+    --ip 127.0.0.1 \
+    --ip 192.168.1.10
+
+# 验证 DNS
+./pki.sh verify example.com
+
+# 验证其他域名
+./pki.sh verify example.com --dns www.example.com
+
+# 验证 IP
+./pki.sh verify example.com --ip 192.168.1.10
+
+# 查看证书
+./pki.sh info example.com
+
+# 查看列表
+./pki.sh list
+
+# 吊销证书
+./pki.sh revoke example.com
+
+# 生成 CRL
+./pki.sh gen-crl
+
+# 导出 CA
+./pki.sh export-ca
