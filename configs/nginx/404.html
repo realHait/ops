@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#dceaf5">
+    <title>404</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 450px;
+            margin: 0;
+            overflow: hidden;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            color: #5d7399;
+        }
+
+        .content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 450px;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 50% 25%, rgba(255,255,255,.8), transparent 55%),
+                linear-gradient(180deg, #b9cfe3, #d9e8f2 55%, #edf4f8);
+        }
+
+        .snow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .main-text {
+            position: relative;
+            z-index: 5;
+            padding: clamp(80px, 20vh, 180px) 20px 0;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .main-text h1 {
+            margin: 0;
+            color: #58799e;
+            font-size: clamp(42px, 8vw, 68px);
+            font-weight: 800;
+            line-height: 1.4;
+            letter-spacing: 3px;
+            text-shadow: 0 5px 20px rgba(93,115,153,.12);
+        }
+
+        .main-text-a {
+            margin: 28px auto 0;
+        }
+
+        .main-text-a a {
+            display: inline-block;
+            min-width: 180px;
+            padding: 11px 30px;
+            border: 1px solid rgba(255,255,255,.8);
+            border-radius: 50px;
+            background: rgba(255,255,255,.5);
+            color: #416b9a;
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 5px 18px rgba(93,115,153,.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: .3s ease;
+        }
+
+        .main-text-a a:hover {
+            color: #244f80;
+            background: rgba(255,255,255,.9);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(93,115,153,.18);
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            z-index: 2;
+            width: 100%;
+            height: 160px;
+            border-radius: 50% 50% 0 0 / 12% 12% 0 0;
+            background: linear-gradient(#fff, #f2f7f9);
+        }
+
+        .ground::before,
+        .ground::after {
+            content: "";
+            position: absolute;
+            top: -48px;
+            z-index: -1;
+            width: 60%;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.75);
+        }
+
+        .ground::before { left: -15%; }
+        .ground::after { right: -15%; }
+
+        @media (max-width: 600px) {
+            .main-text {
+                padding-top: 18vh;
+            }
+
+            .main-text h1 {
+                letter-spacing: 2px;
+            }
+
+            .main-text-a {
+                margin-top: 24px;
+            }
+
+            .ground {
+                height: 120px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .main-text-a a {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body translate="no">
+    <div class="content">
+        <canvas class="snow" id="snow" width="1349" height="400"></canvas>
+
+        <div class="main-text">
+            <h1>404~<br><br>(灬ꈍ ꈍ灬)</h1>
+            <div class="main-text-a">
+                <a href="#">Back Soon ...</a>
+            </div>
+        </div>
+
+        <div class="ground"></div>
+    </div>
+
+    <script>
+        (function () {
+            function ready(fn) {
+                if (document.readyState != 'loading') {
+                    fn();
+                } else {
+                    document.addEventListener('DOMContentLoaded', fn);
+                }
+            }
+
+            function makeSnow(el) {
+                var ctx = el.getContext('2d');
+                var width = 0;
+                var height = 0;
+                var particles = [];
+
+                var Particle = function () {
+                    this.x = this.y = this.dx = this.dy = 0;
+                    this.reset();
+                }
+
+                Particle.prototype.reset = function () {
+                    this.y = Math.random() * height;
+                    this.x = Math.random() * width;
+                    this.dx = (Math.random() * 1) - 0.5;
+                    this.dy = (Math.random() * 0.5) + 0.5;
+                }
+
+                function createParticles(count) {
+                    if (count != particles.length) {
+                        particles = [];
+                        for (var i = 0; i < count; i++) {
+                            particles.push(new Particle());
+                        }
+                    }
+                }
+
+                function onResize() {
+                    width = window.innerWidth;
+                    height = window.innerHeight;
+                    el.width = width;
+                    el.height = height;
+                    createParticles((width * height) / 10000);
+                }
+
+                function updateParticles() {
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.fillStyle = '#f6f9fa';
+
+                    particles.forEach(function (particle) {
+                        particle.y += particle.dy;
+                        particle.x += particle.dx;
+
+                        if (particle.y > height) particle.y = 0;
+
+                        if (particle.x > width) {
+                            particle.reset();
+                            particle.y = 0;
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(particle.x, particle.y, 5, 0, Math.PI * 2, false);
+                        ctx.fill();
+                    });
+
+                    window.requestAnimationFrame(updateParticles);
+                }
+
+                onResize();
+                updateParticles();
+            }
+
+            ready(function () {
+                makeSnow(document.getElementById('snow'));
+            });
+        })();
+    </script>
+</body>
+</html>
