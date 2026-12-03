@@ -10,14 +10,14 @@ apply_sshd_config() {
         "listenaddress 0.0.0.0:2028"
         "permitrootlogin yes"
         "pubkeyauthentication yes"
-        "passwordauthentication no"
+        "passwordauthentication yes"
         "kbdinteractiveauthentication no"
         "permitemptypasswords no"
         "usepam yes"
         "maxauthtries 3"
-        "maxsessions 5"
+        "maxsessions 10"
         "allowagentforwarding no"
-        "allowtcpforwarding no"
+        "allowtcpforwarding yes"
         "gatewayports no"
         "x11forwarding no"
         "permittunnel no"
@@ -59,26 +59,27 @@ AddressFamily inet
 ListenAddress 0.0.0.0
 
 # 仅允许密钥认证
-# Important: "PermitRootLogin no" is often used that sshd is only valid for common user
+# Important: set "PermitRootLogin no" if sshd is only valid for common user
 PermitRootLogin yes
 PubkeyAuthentication yes
-PasswordAuthentication no
+# Important: set "PasswordAuthentication no" if keys are used
+PasswordAuthentication yes
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
 UsePAM yes
 AuthorizedKeysFile .ssh/authorized_keys
 
 # 登录与会话限制
-LoginGraceTime 30
+LoginGraceTime 60
 StrictModes yes
 MaxAuthTries 3
-MaxSessions 5
+MaxSessions 10
 MaxStartups 10:30:60
 
 # 默认关闭转发功能
 AllowAgentForwarding no
-# Important: "AllowTcpForwarding yes" is often used for remote desktop tcp
-AllowTcpForwarding no
+# Important: "AllowTcpForwarding yes" is often used for remote desktop tcp, set "no" if not used
+AllowTcpForwarding yes
 GatewayPorts no
 X11Forwarding no
 PermitTunnel no
