@@ -13,7 +13,7 @@ do
     install -Dm644 -- "${pair%%:*}" "${pair#*:}"
 done
 
-# wayvnc
+install -m 700 "$DIR/../wayvnc/wayvnc_install_service.sh"
 [[ ${1:-} != vnc ]] || "$DIR/../wayvnc/wayvnc_install_service.sh"
 
 echo "Installation completed."
