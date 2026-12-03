@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-CFG="$HOME/.config"
-for item in "sway:$DIR/config" "waybar:$DIR/../waybar/config" "wayvnc:$DIR/../wayvnc/config"; do
-    install -Dm644 "${item#*:}" "$CFG/${item%%:*}/config"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# alacritty, sway, waybar
+for pair in \
+    "$DIR/../alacritty/alacritty.toml:$CFG/alacritty/alacritty.toml" \
+    "$DIR/config:$CFG/sway/config" \
+    "$DIR/../waybar/config:$CFG/waybar/config" \
+do
+    install -Dm644 -- "${pair%%:*}" "${pair#*:}"
 done
-[[ "${1:-}" == "vnc" ]] && "$DIR/../wayvnc/wayvnc_install_service.sh"
+
+# wayvnc
+[[ ${1:-} != vnc ]] || "$DIR/../wayvnc/wayvnc_install_service.sh"
+
 echo "Installation completed."
