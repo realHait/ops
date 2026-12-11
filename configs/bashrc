@@ -79,6 +79,7 @@ PS2='\[\033[36m\]❯\[\033[0m\] '
 
 if [[ "$OSTYPE" == darwin* || "$OSTYPE" == *bsd* ]]; then alias ls='ls -G'
 else alias ls='ls --color=auto'; alias grep='grep --color=auto'; fi
-alias ll='ls -lah' la='ls -A'
+alias ll='ls -lah'
+alias la='ls -A'
 
 trap '__bash_preexec' DEBUG
