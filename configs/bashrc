@@ -143,6 +143,6 @@ else
     alias ls='ls --color=auto' grep='grep --color=auto'
 fi
 
-alias ll='ls -lah' la='ls -A'
-
 trap '__bash_preexec' DEBUG
+
+export LS_COLORS='di=01;34:ln=01;36:ex=01;32:*.tar=01;31:*.gz=01;31:*.zip=01;31'
