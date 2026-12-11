@@ -1,32 +1,88 @@
-autoload -Uz compinit
+
+autoload -Uz compinit colors
 compinit
+colors
 zstyle ':completion:*' menu select
-zstyle ':completion::complete:*' gain-privileges 1
-setopt COMPLETE_ALIASES
+setopt COMPLETE_ALIASES PROMPT_SUBST EXTENDED_GLOB
 
-DISABLE_AUTO_TITLE="true"
-TITLE_PRE="\033]0;"
-TITLE_POST="@$HOST\007"
+DISABLE_AUTO_TITLE=true
+set_title() { print -Pn "\e]0;${PWD:t}@$HOST\a" }
+chpwd() { set_title }
+set_title
 
-window_title="$TITLE_PRE${PWD##*/}$TITLE_POST"
-echo -ne "$window_title"
+case "$OSTYPE" in
+    darwin*) OS_ICON="" ;;
+    linux*) OS_ICON="🐧" ;;
+    freebsd*|openbsd*|netbsd*|dragonfly*) OS_ICON="🐡" ;;
+    *) OS_ICON="?" ;;
+esac
 
-function chpwd () {
-        window_title="$TITLE_PRE${PWD##*/}$TITLE_POST"
-        echo -ne "$window_title"
+git_info() {
+    local -a lines
+    local header branch line x y result
+    result=$(command git -c core.untrackedCache=true status --porcelain=v1 --branch 2>/dev/null) || return
+    lines=("${(@f)result}")
+    header=$lines[1]
+    branch=${header#\#\# }
+    branch=${branch%%\.\.\.*}
+    branch=${branch%% \[*}
+    print -Pn " %F{magenta} ${branch}%f"
+    for line in "${lines[@]:1}"; do
+        x=${line[1]}; y=${line[2]}
+        case "$x$y" in
+            "??") print -Pn " %F{cyan}?" ;;
+            *) [[ "$x" != " " ]] && print -Pn " %F{green}●"
+               [[ "$y" != " " ]] && print -Pn " %F{yellow}✗" ;;
+        esac
+    done
+    [[ "$header" == *"ahead "* ]] && print -Pn " %F{blue}⇡"
+    [[ "$header" == *"behind "* ]] && print -Pn " %F{red}⇣"
+    print -Pn "%f"
 }
 
-function set-title(){
-      TITLE="\[\e]2;$*\a\]"
-      echo -e ${TITLE}
+typeset -g NODE_CACHE_KEY="" NODE_CACHE_VERSION=""
+runtime_info() {
+    local info="" node_bin key
+    if [[ -n "$VIRTUAL_ENV" ]]; then
+        info+=" %F{blue}🐍 ${VIRTUAL_ENV:t}%f"
+    elif [[ -n "$CONDA_DEFAULT_ENV" ]]; then
+        info+=" %F{blue}🐍 ${CONDA_DEFAULT_ENV}%f"
+    fi
+    node_bin=${commands[node]-}; key="${node_bin}|${PATH}"
+    if [[ -n "$node_bin" ]]; then
+        if [[ "$key" != "$NODE_CACHE_KEY" ]]; then
+            NODE_CACHE_VERSION=$(command node --version 2>/dev/null)
+            NODE_CACHE_KEY=$key
+        fi
+        [[ -n "$NODE_CACHE_VERSION" ]] && info+=" %F{green}⬢ ${NODE_CACHE_VERSION}%f"
+    else
+        NODE_CACHE_KEY=""; NODE_CACHE_VERSION=""
+    fi
+    print -Pn "$info"
 }
 
-if [[ -f "/usr/bin/starship" ]];then
-        eval "$(starship init zsh)" || echo 1
-        PROMPT=$'\n''%F{magenta}%D{%a}%f %F{red}%n%f@%F{green}%f %B%F{blue}%~%f%b %F{yellow}%T%f '
-else
-        PROMPT=$'\n''%F{magenta}%D{%a}%f %F{red}%n%f@%F{green}%f %B%F{blue}%~%f%b %F{yellow}%T%f '
-        RPROMPT='[%F{yellow}%?%f]'
-fi
+typeset -g CMD_START=0 GIT_INFO="" RUNTIME_INFO="" LAST_DURATION=""
+preexec() { CMD_START=$SECONDS }
 
-alias ls="ls --color=always"
+precmd() {
+    local code=$? elapsed
+    LAST_DURATION=""
+    if (( CMD_START > 0 )); then
+        elapsed=$(( SECONDS - CMD_START ))
+        (( elapsed >= 2 )) && LAST_DURATION=" %F{yellow}${elapsed}s%f"
+    fi
+    CMD_START=0
+    GIT_INFO="$(git_info)"
+    RUNTIME_INFO="$(runtime_info)"
+    set_title
+}
+
+PROMPT='%F{magenta}%D{%a}%f %F{red}%n%f@%F{green}'"${OS_ICON}"'%m%f %F{blue}%~%f${GIT_INFO}${RUNTIME_INFO}
+%F{cyan}❯%f '
+
+RPROMPT='%(0?.%F{green}.%(1?.%F{yellow}.%F{red}))[%?]%f ${LAST_DURATION} %F{white}%T%f'
+
+alias ls='ls --color=auto'
+alias ll='ls -lah'
+alias la='ls -A'
+alias grep='grep --color=auto'
