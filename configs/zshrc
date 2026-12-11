@@ -23,6 +23,7 @@ function set-title(){
 
 if [[ -f "/usr/bin/starship" ]];then
         eval "$(starship init zsh)" || echo 1
+        PROMPT=$'\n''%F{magenta}%D{%a}%f %F{red}%n%f@%F{green}%f %B%F{blue}%~%f%b %F{yellow}%T%f '
 else
         PROMPT=$'\n''%F{magenta}%D{%a}%f %F{red}%n%f@%F{green}%f %B%F{blue}%~%f%b %F{yellow}%T%f '
         RPROMPT='[%F{yellow}%?%f]'
