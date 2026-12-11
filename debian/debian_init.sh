@@ -49,6 +49,16 @@ apt-get clean
 
 line='eval "$(starship init bash)"'
 grep -qxF "$line" /root/.bashrc || printf '%s\n' "$line" >> /root/.bashrc
+
+# 自定义 Bash 提示符（追加到 Starship 初始化之后）
+if ! grep -qF '# Custom Bash prompt' /root/.bashrc; then
+  cat >> /root/.bashrc <<'EOF'
+
+# Custom Bash prompt
+PS1='\n\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \[\e[33m\]\D{%T}\[\e[0m\] '
+EOF
+fi
+
 systemctl unmask dhcpcd.service || true
 systemctl enable --now dhcpcd.service ssh.service
 systemctl disable --now networking.service || echo "failed disable networking.service"
