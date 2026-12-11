@@ -47,11 +47,7 @@ apt-get purge --auto-remove -y keyboard-configuration apt-utils exim4-base \
 apt-get autoremove --purge -y
 apt-get clean
 
-# 自定义 Bash 提示符（不依赖 Starship）
-if ! grep -qF '# Custom Bash prompt' /root/.bashrc; then
-  cat >> /root/.bashrc <<'EOF'
-
-# Custom Bash prompt
+cat > /root/.bashrc <<'EOF'
 PS1='\n\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \[\e[33m\]\D{%T}\[\e[0m\] '
 EOF
 fi
