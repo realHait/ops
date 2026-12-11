@@ -3,14 +3,15 @@ export DISABLE_AUTO_TITLE=true
 
 case "$OSTYPE" in
     darwin*) OS_ICON="" ;;
-    linux*) OS_ICON="🐧" ;;
-    *bsd*) OS_ICON="🐡" ;;
-    *) OS_ICON="?" ;;
+    linux*)  OS_ICON="🐧" ;;
+    *bsd*)   OS_ICON="🐡" ;;
+    *)       OS_ICON="?" ;;
 esac
 
 R=$'\e[0m'; RED=$'\e[31m'; GREEN=$'\e[32m'
 YELLOW=$'\e[33m'; BLUE=$'\e[34m'; MAGENTA=$'\e[35m'
 CYAN=$'\e[36m'; GRAY=$'\e[90m'
+
 CMD_ACTIVE=0 CMD_START_US="" LAST_DURATION="" LAST_EXIT_CODE=0
 GIT_INFO="" RUNTIME_INFO="" NODE_CACHE_KEY="" NODE_CACHE_VERSION=""
 
@@ -21,46 +22,75 @@ __bash_preexec() {
 }
 
 __bash_git() {
-    local s h b l x y
-    s=$(GIT_OPTIONAL_LOCKS=0 git status --porcelain=v1 --branch 2>/dev/null) || return
-    h=${s%%$'\n'*}; b=${h#\#\# }; b=${b%%\.\.\.*}; b=${b%% \[*}
-    [[ "$b" == "No commits yet on "* ]] && b=${b#No commits yet on }
-    [[ "$b" == "HEAD (no branch)" ]] && b=HEAD
-    printf ' %s %s' "$MAGENTA" "$b"
+    local branch status line x y
+    git rev-parse --is-inside-work-tree &>/dev/null || return
 
-    while IFS= read -r l; do
-        [[ -z "$l" ]] && continue
-        x=${l:0:1}; y=${l:1:1}
-        [[ "$x$y" == "??" ]] && { printf ' %s?' "$CYAN"; continue; }
+    branch=$(git branch --show-current 2>/dev/null)
+    [[ -z "$branch" ]] && branch="HEAD"
+
+    printf ' %s %s' "$MAGENTA" "$branch"
+
+    status=$(GIT_OPTIONAL_LOCKS=0 git status --porcelain=v1 2>/dev/null) || {
+        printf '%s' "$R"
+        return
+    }
+
+    while IFS= read -r line; do
+        [[ -z "$line" || ${#line} -lt 2 ]] && continue
+        x=${line:0:1}; y=${line:1:1}
+
+        if [[ "$x$y" == "??" ]]; then
+            printf ' %s?' "$CYAN"
+            continue
+        fi
+
         [[ "$x" != " " ]] && printf ' %s●' "$GREEN"
         [[ "$y" != " " ]] && printf ' %s✗' "$YELLOW"
-    done <<< "${s#*$'\n'}"
+    done <<< "$status"
 
-    [[ "$h" == *"ahead "* ]] && printf ' %s⇡' "$BLUE"
-    [[ "$h" == *"behind "* ]] && printf ' %s⇣' "$RED"
+    if git rev-parse --abbrev-ref '@{upstream}' &>/dev/null; then
+        local counts ahead behind
+        counts=$(git rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null)
+        read -r behind ahead <<< "$counts"
+        (( ahead > 0 )) && printf ' %s⇡' "$BLUE"
+        (( behind > 0 )) && printf ' %s⇣' "$RED"
+    fi
+
     printf '%s' "$R"
 }
 
 __bash_runtime() {
     local n k
-    [[ -n "$VIRTUAL_ENV" ]] && printf ' %s🐍 %s%s' "$BLUE" "${VIRTUAL_ENV##*/}" "$R"
-    [[ -z "$VIRTUAL_ENV" && -n "$CONDA_DEFAULT_ENV" ]] && printf ' %s🐍 %s%s' "$BLUE" "$CONDA_DEFAULT_ENV" "$R"
+    if [[ -n "$VIRTUAL_ENV" ]]; then
+        printf ' %s🐍 %s%s' "$BLUE" "${VIRTUAL_ENV##*/}" "$R"
+    elif [[ -n "$CONDA_DEFAULT_ENV" ]]; then
+        printf ' %s🐍 %s%s' "$BLUE" "$CONDA_DEFAULT_ENV" "$R"
+    fi
+
     n=$(type -P node 2>/dev/null) || return
     k="$n:$PATH"
+
     if [[ "$k" != "$NODE_CACHE_KEY" ]]; then
         NODE_CACHE_VERSION=$(node --version 2>/dev/null)
         NODE_CACHE_KEY=$k
     fi
-    [[ -n "$NODE_CACHE_VERSION" ]] && printf ' %s⬢ %s%s' "$GREEN" "$NODE_CACHE_VERSION" "$R"
+
+    [[ -n "$NODE_CACHE_VERSION" ]] &&
+        printf ' %s⬢ %s%s' "$GREEN" "$NODE_CACHE_VERSION" "$R"
 }
 
 __bash_prompt() {
     local e u
-    LAST_EXIT_CODE=$1 LAST_DURATION=""
+    LAST_EXIT_CODE=$1
+    LAST_DURATION=""
+
     if (( CMD_ACTIVE )) && [[ -n "$CMD_START_US" && -n "${EPOCHREALTIME-}" ]]; then
-        e=${EPOCHREALTIME/./}; u=$((e - CMD_START_US))
-        (( u >= 2000000 )) && printf -v LAST_DURATION '%d.%02ds' "$((u / 1000000))" "$(((u % 1000000) / 10000))"
+        e=${EPOCHREALTIME/./}
+        u=$((e - CMD_START_US))
+        (( u >= 2000000 )) &&
+            printf -v LAST_DURATION '%d.%02ds' "$((u / 1000000))" "$(((u % 1000000) / 10000))"
     fi
+
     CMD_ACTIVE=0 CMD_START_US=""
     GIT_INFO=$(__bash_git)
     RUNTIME_INFO=$(__bash_runtime)
@@ -69,20 +99,31 @@ __bash_prompt() {
 
 __bash_right() {
     local s c d=$LAST_DURATION t p col
+
     case "$LAST_EXIT_CODE" in
         0) s="✓ 0"; c=32 ;;
         1) s="! 1"; c=33 ;;
         *) s="✗ $LAST_EXIT_CODE"; c=31 ;;
     esac
+
     printf -v t '%(%H:%M:%S)T' -1
-    p="$s${d:+ $d} $t"; col=$((${COLUMNS:-80} - ${#p} + 1))
+    p="$s${d:+ $d} $t"
+    col=$((${COLUMNS:-80} - ${#p} + 1))
+
     if (( col < 4 )); then
-        t=""; p="$s${d:+ $d}"; col=$((${COLUMNS:-80} - ${#p} + 1))
+        t=""
+        p="$s${d:+ $d}"
+        col=$((${COLUMNS:-80} - ${#p} + 1))
     fi
+
     if (( col < 4 )); then
-        d=""; p="$s"; col=$((${COLUMNS:-80} - ${#p} + 1))
+        d=""
+        p="$s"
+        col=$((${COLUMNS:-80} - ${#p} + 1))
     fi
+
     (( col < 4 )) && return
+
     printf '\e[s\e[%dG\e[%sm%s' "$col" "$c" "$s"
     [[ -n "$d" ]] && printf ' %s%s' "$YELLOW" "$d"
     [[ -n "$t" ]] && printf ' %s%s' "$GRAY" "$t"
@@ -90,8 +131,10 @@ __bash_right() {
 }
 
 PROMPT_COMMAND='__bash_prompt "$?"'
+
 PS1='\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]'"${OS_ICON}"'\h\[\e[0m\] \[\e[34m\]\w\[\e[0m\]${GIT_INFO}${RUNTIME_INFO}
 \[$(__bash_right)\]\[\e[36m\]❯\[\e[0m\] '
+
 PS2='\[\e[36m\]❯\[\e[0m\] '
 
 if [[ "$OSTYPE" == darwin* || "$OSTYPE" == *bsd* ]]; then
@@ -99,5 +142,6 @@ if [[ "$OSTYPE" == darwin* || "$OSTYPE" == *bsd* ]]; then
 else
     alias ls='ls --color=auto' grep='grep --color=auto'
 fi
+
 alias ll='ls -lah' la='ls -A'
 trap '__bash_preexec' DEBUG
