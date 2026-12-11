@@ -144,4 +144,5 @@ else
 fi
 
 alias ll='ls -lah' la='ls -A'
+
 trap '__bash_preexec' DEBUG
