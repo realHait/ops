@@ -40,17 +40,14 @@ systemctl --no-ask-password mask --now remote-fs.target ||
 # ── 软件更新、安装、清理与服务配置 ──
 apt-get update
 apt-get -y dist-upgrade
-apt-get install -y ca-certificates cron dhcpcd fastfetch htop openssl openssh-server rsync tree vim starship bash-completion chrony
+apt-get install -y ca-certificates cron dhcpcd fastfetch htop openssl openssh-server rsync tree vim bash-completion chrony
 
 apt-get purge --auto-remove -y keyboard-configuration apt-utils exim4-base \
   wpasupplicant isc-dhcp-client isc-dhcp-common
 apt-get autoremove --purge -y
 apt-get clean
 
-line='eval "$(starship init bash)"'
-grep -qxF "$line" /root/.bashrc || printf '%s\n' "$line" >> /root/.bashrc
-
-# 自定义 Bash 提示符（追加到 Starship 初始化之后）
+# 自定义 Bash 提示符（不依赖 Starship）
 if ! grep -qF '# Custom Bash prompt' /root/.bashrc; then
   cat >> /root/.bashrc <<'EOF'
 
