@@ -8,13 +8,16 @@ case "$OSTYPE" in
     *) OS_ICON="?" ;;
 esac
 
-CMD_ACTIVE=0; CMD_START_US=""; LAST_DURATION=""; LAST_EXIT_CODE=0
-GIT_INFO=""; RUNTIME_INFO=""; NODE_CACHE_KEY=""; NODE_CACHE_VERSION=""
+R=$'\e[0m'; RED=$'\e[31m'; GREEN=$'\e[32m'
+YELLOW=$'\e[33m'; BLUE=$'\e[34m'; MAGENTA=$'\e[35m'
+CYAN=$'\e[36m'; GRAY=$'\e[90m'
+CMD_ACTIVE=0 CMD_START_US="" LAST_DURATION="" LAST_EXIT_CODE=0
+GIT_INFO="" RUNTIME_INFO="" NODE_CACHE_KEY="" NODE_CACHE_VERSION=""
 
 __bash_preexec() {
     [[ $- != *i* ]] && return
     (( ${#FUNCNAME[@]} > 2 || CMD_ACTIVE )) && return
-    CMD_ACTIVE=1; CMD_START_US=${EPOCHREALTIME/./}
+    CMD_ACTIVE=1 CMD_START_US=${EPOCHREALTIME/./}
 }
 
 __bash_git() {
@@ -23,62 +26,78 @@ __bash_git() {
     h=${s%%$'\n'*}; b=${h#\#\# }; b=${b%%\.\.\.*}; b=${b%% \[*}
     [[ "$b" == "No commits yet on "* ]] && b=${b#No commits yet on }
     [[ "$b" == "HEAD (no branch)" ]] && b=HEAD
-    printf ' \[\033[35m\] %s' "$b"
+    printf ' %s %s' "$MAGENTA" "$b"
+
     while IFS= read -r l; do
         [[ -z "$l" ]] && continue
         x=${l:0:1}; y=${l:1:1}
-        [[ "$x$y" == "??" ]] && { printf ' \[\033[36m\]?'; continue; }
-        [[ "$x" != " " ]] && printf ' \[\033[32m\]●'
-        [[ "$y" != " " ]] && printf ' \[\033[33m\]✗'
+        [[ "$x$y" == "??" ]] && { printf ' %s?' "$CYAN"; continue; }
+        [[ "$x" != " " ]] && printf ' %s●' "$GREEN"
+        [[ "$y" != " " ]] && printf ' %s✗' "$YELLOW"
     done <<< "${s#*$'\n'}"
-    [[ "$h" == *"ahead "* ]] && printf ' \[\033[34m\]⇡'
-    [[ "$h" == *"behind "* ]] && printf ' \[\033[31m\]⇣'
-    printf '\[\033[0m\]'
+
+    [[ "$h" == *"ahead "* ]] && printf ' %s⇡' "$BLUE"
+    [[ "$h" == *"behind "* ]] && printf ' %s⇣' "$RED"
+    printf '%s' "$R"
 }
 
 __bash_runtime() {
     local n k
-    [[ -n "$VIRTUAL_ENV" ]] && printf ' \[\033[34m\]🐍 %s\[\033[0m\]' "${VIRTUAL_ENV##*/}"
-    [[ -z "$VIRTUAL_ENV" && -n "$CONDA_DEFAULT_ENV" ]] && printf ' \[\033[34m\]🐍 %s\[\033[0m\]' "$CONDA_DEFAULT_ENV"
+    [[ -n "$VIRTUAL_ENV" ]] && printf ' %s🐍 %s%s' "$BLUE" "${VIRTUAL_ENV##*/}" "$R"
+    [[ -z "$VIRTUAL_ENV" && -n "$CONDA_DEFAULT_ENV" ]] && printf ' %s🐍 %s%s' "$BLUE" "$CONDA_DEFAULT_ENV" "$R"
     n=$(type -P node 2>/dev/null) || return
     k="$n:$PATH"
-    if [[ "$k" != "$NODE_CACHE_KEY" ]]; then NODE_CACHE_VERSION=$(node --version 2>/dev/null); NODE_CACHE_KEY=$k; fi
-    [[ -n "$NODE_CACHE_VERSION" ]] && printf ' \[\033[32m\]⬢ %s\[\033[0m\]' "$NODE_CACHE_VERSION"
+    if [[ "$k" != "$NODE_CACHE_KEY" ]]; then
+        NODE_CACHE_VERSION=$(node --version 2>/dev/null)
+        NODE_CACHE_KEY=$k
+    fi
+    [[ -n "$NODE_CACHE_VERSION" ]] && printf ' %s⬢ %s%s' "$GREEN" "$NODE_CACHE_VERSION" "$R"
 }
 
 __bash_prompt() {
     local e u
-    LAST_EXIT_CODE=$1; LAST_DURATION=""
+    LAST_EXIT_CODE=$1 LAST_DURATION=""
     if (( CMD_ACTIVE )) && [[ -n "$CMD_START_US" && -n "${EPOCHREALTIME-}" ]]; then
         e=${EPOCHREALTIME/./}; u=$((e - CMD_START_US))
         (( u >= 2000000 )) && printf -v LAST_DURATION '%d.%02ds' "$((u / 1000000))" "$(((u % 1000000) / 10000))"
     fi
-    CMD_ACTIVE=0; CMD_START_US=""
-    GIT_INFO=$(__bash_git); RUNTIME_INFO=$(__bash_runtime)
-    printf '\033]0;%s@%s\007' "${PWD##*/}" "${HOSTNAME:-localhost}"
+    CMD_ACTIVE=0 CMD_START_US=""
+    GIT_INFO=$(__bash_git)
+    RUNTIME_INFO=$(__bash_runtime)
+    printf '\e]0;%s@%s\a' "${PWD##*/}" "${HOSTNAME:-localhost}"
 }
 
 __bash_right() {
     local s c d=$LAST_DURATION t p col
-    case "$LAST_EXIT_CODE" in 0) s="✓ 0"; c=32 ;; 1) s="! 1"; c=33 ;; *) s="✗ $LAST_EXIT_CODE"; c=31 ;; esac
+    case "$LAST_EXIT_CODE" in
+        0) s="✓ 0"; c=32 ;;
+        1) s="! 1"; c=33 ;;
+        *) s="✗ $LAST_EXIT_CODE"; c=31 ;;
+    esac
     printf -v t '%(%H:%M:%S)T' -1
     p="$s${d:+ $d} $t"; col=$((${COLUMNS:-80} - ${#p} + 1))
-    (( col < 4 )) && { t=""; p="$s${d:+ $d}"; col=$((${COLUMNS:-80} - ${#p} + 1)); }
-    (( col < 4 )) && { d=""; p="$s"; col=$((${COLUMNS:-80} - ${#p} + 1)); }
+    if (( col < 4 )); then
+        t=""; p="$s${d:+ $d}"; col=$((${COLUMNS:-80} - ${#p} + 1))
+    fi
+    if (( col < 4 )); then
+        d=""; p="$s"; col=$((${COLUMNS:-80} - ${#p} + 1))
+    fi
     (( col < 4 )) && return
-    printf '\033[s\033[%dG\033[%sm%s\033[0m' "$col" "$c" "$s"
-    [[ -n "$d" ]] && printf ' \033[33m%s\033[0m' "$d"
-    [[ -n "$t" ]] && printf ' \033[90m%s\033[0m' "$t"
-    printf '\033[K\033[u'
+    printf '\e[s\e[%dG\e[%sm%s' "$col" "$c" "$s"
+    [[ -n "$d" ]] && printf ' %s%s' "$YELLOW" "$d"
+    [[ -n "$t" ]] && printf ' %s%s' "$GRAY" "$t"
+    printf '%s\e[K\e[u' "$R"
 }
 
 PROMPT_COMMAND='__bash_prompt "$?"'
-PS1='\[\033[35m\]\D{%a}\[\033[0m\] \[\033[31m\]\u\[\033[0m\]@\[\033[32m\]'"${OS_ICON}"'\h\[\033[0m\] \[\033[34m\]\w\[\033[0m\]${GIT_INFO}${RUNTIME_INFO}
-\[$(__bash_right)\]\[\033[36m\]❯\[\033[0m\] '
-PS2='\[\033[36m\]❯\[\033[0m\] '
+PS1='\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]'"${OS_ICON}"'\h\[\e[0m\] \[\e[34m\]\w\[\e[0m\]${GIT_INFO}${RUNTIME_INFO}
+\[$(__bash_right)\]\[\e[36m\]❯\[\e[0m\] '
+PS2='\[\e[36m\]❯\[\e[0m\] '
 
-if [[ "$OSTYPE" == darwin* || "$OSTYPE" == *bsd* ]]; then alias ls='ls -G'
-else alias ls='ls --color=auto'; alias grep='grep --color=auto'; fi
+if [[ "$OSTYPE" == darwin* || "$OSTYPE" == *bsd* ]]; then
+    alias ls='ls -G'
+else
+    alias ls='ls --color=auto' grep='grep --color=auto'
+fi
 alias ll='ls -lah' la='ls -A'
-
 trap '__bash_preexec' DEBUG
