@@ -40,7 +40,7 @@ systemctl --no-ask-password mask --now remote-fs.target ||
 # ── 软件更新、安装、清理与服务配置 ──
 apt-get update
 apt-get -y dist-upgrade
-apt-get install -y ca-certificates cron dhcpcd fastfetch htop openssl openssh-server rsync tree vim bash-completion chrony
+apt-get install -y ca-certificates cron dhcpcd fastfetch htop openssl openssh-server rsync tree vim bash-completion chrony fonts-noto-color-emoji
 
 apt-get purge --auto-remove -y keyboard-configuration apt-utils exim4-base \
   wpasupplicant isc-dhcp-client isc-dhcp-common
@@ -48,7 +48,7 @@ apt-get autoremove --purge -y
 apt-get clean
 
 cat > /root/.bashrc <<'EOF'
-PS1='\n\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \[\e[33m\]\D{%T}\[\e[0m\] '
+PS1='\n\[\e[35m\]\D{%a}\[\e[0m\] \[\e[31m\]\u\[\e[0m\]@\[\e[32m\]🐧\[\e[0m\] \[\e[1;34m\]\w\[\e[0m\] \[\e[33m\]\D{%T}\[\e[0m\] '
 EOF
 fi
 
